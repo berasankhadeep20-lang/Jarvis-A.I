@@ -1,0 +1,53 @@
+import pyttsx3
+import speech_recognition as srcog
+import tkinter as tk
+
+
+class SpeechVoiceTextRecognition:
+
+    def __init__(self, gui):
+
+        self.engine = pyttsx3.init("sapi5")
+        self.voices = self.engine.getProperty('voices')
+        self.engine.setProperty("voice", self.voices[1].id)
+        self.gui = gui
+
+    def speak(self, audio):
+
+        self.engine.say(audio)
+        self.gui.write("JARVIS: "+str(audio))
+        self.engine.runAndWait()
+
+    def takevoicecommand(self) -> str:
+
+        r = srcog.Recognizer()
+
+        with srcog.Microphone() as source:  
+            self.gui.write("Listening...")
+            r.pause_threshold = 1
+            audio = r.listen(source, timeout=2, phrase_time_limit=4)
+
+        try:
+            self.gui.write("Processing...")
+            q = r.recognize_google(audio, language="en-in") 
+            self.gui.write("User: "+str(q))
+            self.gui.write("")
+            return q
+
+        except Exception as e:
+            self.speak("Sorry, couldn't get that. Can you please repeat?")
+            return self.takevoicecommand()
+
+    def taketextcommand(self) -> str:
+
+        self.user_input_var = tk.StringVar()
+
+        def process_input(event):
+            self.user_input_var.set(self.gui.entry.get())
+            self.gui.write("User: " + self.gui.entry.get())
+            self.gui.write("")
+            self.gui.entry.delete(0, self.gui.end)
+
+        self.gui.entry.bind("<Return>", process_input)
+        self.gui.entry.wait_variable(self.user_input_var)
+        return self.user_input_var.get()

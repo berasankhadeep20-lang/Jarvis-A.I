@@ -1,0 +1,68 @@
+import os
+import shutil
+from SpeechVoiceRecog import SpeechVoiceRecognition
+
+
+class FileManaging:
+
+    def __init__(self, gui):
+
+        self.assistant = SpeechVoiceRecognition(gui)
+        self.gui = gui
+
+    def manage_files(self):
+        
+        self.assistant.speak("Select management format:\n1: By file type\n2: By keyword\nEnter your command (1 or 2): ")
+        
+        command = self.assistant.taketextcommand()
+        while command not in ("1", "2"):
+            self.assistant.speak("Please enter 1 or 2")
+            self.assistant.speak("Enter your command: ")
+            command = self.assistant.taketextcommand()
+        else:
+            if command == "1":
+                self.manage_by_filetype()
+            else:
+                self.manage_by_keyword()
+    
+    def manage_by_filetype(self):
+
+        self.assistant.speak("Enter the path")
+        path = self.assistant.taketextcommand()
+        files = os.listdir(path)
+        self.gui.write("Managing files...")
+
+        for file in files:
+            extension = os.path.splitext(file)[1]
+            extension = extension[1:]
+        
+            if os.path.exists(path + "/" + extension):
+                shutil.move(path + "/" + file, path + "/" + extension + "/" + file)
+            else:
+                os.makedirs(path + "/" + extension)
+                shutil.move(path + "/" + file, path + "/" + extension + "/" + file)
+
+        self.assistant.speak("Files have been organized.")
+
+    def manage_by_keyword(self):
+
+        self.assistant.speak("Enter the path")
+        path = self.assistant.taketextcommand()
+        self.assistant.speak("Enter the keyword or group of words")
+        keyword = self.assistant.taketextcommand().lower()
+        
+        
+        keyword_folder = os.path.join(path, f"{keyword}")
+        if not os.path.exists(keyword_folder):
+            os.makedirs(keyword_folder)
+
+        files = os.listdir(path)
+        
+        for file in files:
+            file_path = os.path.join(path, file)
+        
+            if file_path != keyword_folder and os.path.isfile(file_path):
+                if keyword in file.lower():
+                    shutil.move(file_path, os.path.join(keyword_folder, file))
+
+        self.assistant.speak(f"Files containing '{keyword}' have been organized")

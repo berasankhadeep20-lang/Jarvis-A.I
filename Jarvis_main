@@ -1,0 +1,49 @@
+import threading
+from WebSurfing import WebSurfing
+from FileManagement import FileManaging
+from SpeechVoiceRecog import SpeechVoiceRecognition
+from GUI import GUI
+from DateTime import DateTime
+from FileReader import FileReader
+from GoogleCalendar import GoogleCalendar
+
+
+def start_assistant():
+    assistant.speak("Hello! I am JARVIS, your AI Assistant. How can I help you today?")
+    main()
+
+
+def main():
+
+    web_surfing_commands = ["open website", "open a website"]
+    file_management_commands = ["manage files", "file managing", "file management"]
+    datetime_commands = ["give date time", "give date time of a country", "give date time of countries",
+                         "date time", "give datetime"]
+    file_reader_commands = ["read files", "read file", "read a file", "file reading"]
+    google_calendar_commands = ["google calendar", "modify google calendar", "modify schedule", "calendar"]
+    command_list = web_surfing_commands + file_management_commands + datetime_commands +\
+                   file_reader_commands + google_calendar_commands + ["exit"]
+
+    assistant.speak("Enter your command: ")
+    command = assistant.takevoicecommand()
+
+    while command not in command_list:
+        assistant.speak("I didn't understand that. Please try again.")
+        assistant.speak("Enter your command: ")
+        command = assistant.takevoicecommand()
+                
+    else:
+        if command != "exit":
+            if command in web_surfing_commands:
+                web_surfing.open_website()
+            elif command in file_management_commands:
+                file_management.manage_files()
+            elif command in datetime_commands:
+                datetime.get_time_date()
+            elif command in file_reader_commands:
+                file_reader.read_file()
+            elif command in google_calendar_commands:
+                google_calendar.google_calendar()
+
+            assistant.speak("Enter another command? (yes/no): ")
+            cond = assistant.takevoicecommand()
