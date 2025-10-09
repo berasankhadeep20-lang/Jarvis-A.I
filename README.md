@@ -41,8 +41,8 @@ Clone this repository to your local machine using the following command:
 
 Bash
 
-git clone https://github.com/berasankhadeep20-lang/JARVIS-AI-Assistant.git
-cd JARVIS-AI-Assistant
+git clone https://github.com/berasankhadeep20-lang/Jarvis-A.I.git
+cd Jarvis-A.I
 3. Install Required Libraries
 Install all the necessary Python packages using the requirements.txt file.
 
