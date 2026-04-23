@@ -4,116 +4,122 @@ import webbrowser as wb
 
 from SpeechVoiceRecog import SpeechVoiceRecognition
 
+_SEARCH_SITES = frozenset({
+    "google", "youtube", "wikipedia", "reddit", "amazon",
+    "imdb", "twitter", "x", "stackoverflow", "facebook", "bbc", "maps",
+})
+_MESSAGE_SITES = frozenset({"gmail", "whatsapp"})
+
 
 class WebSurfing:
     def __init__(self, gui):
-        self.search_sites = (
-            "google",
-            "youtube",
-            "wikipedia",
-            "reddit",
-            "amazon",
-            "imdb",
-            "twitter",
-            "x",
-            "stackoverflow",
-            "facebook",
-            "bbc",
-            "maps",
-        )
-        self.message_sites = ("gmail", "whatsapp")
         self.assistant = SpeechVoiceRecognition(gui)
         self.gui = gui
 
     def open_website(self):
         ans = "yes"
         while ans == "yes":
-            self.assistant.speak("Enter site name: ")
+            self.assistant.speak("Enter the site name:")
             site = self.assistant.takevoicecommand().lower().replace(" ", "")
 
-            if site in self.search_sites:
-                self.assistant.speak("Search something here? (yes/no): ")
+            url: str | None = None
+
+            if site in _SEARCH_SITES:
+                self.assistant.speak("Would you like to search something here? Say yes or no.")
                 cond = self.assistant.takevoicecommand().lower()
                 if cond == "yes":
-                    url = self.open_search_website(site)
+                    url = self._open_search_website(site)
                 else:
-                    if site == "wikipedia":
-                        url = f"https://en.{site}.org/"
-                    elif site == "bbc":
-                        url = f"https://www.{site}.co.uk/"
-                    else:
-                        url = f"https://www.{site}.com/"
-            elif site in self.message_sites:
-                self.assistant.speak("Search something here? (yes/no): ")
+                    url = self._base_url(site)
+
+            elif site in _MESSAGE_SITES:
+                self.assistant.speak("Would you like to compose a message? Say yes or no.")
                 cond = self.assistant.takevoicecommand().lower()
                 if cond == "yes":
-                    url = self.open_message_website(site)
+                    url = self._open_message_website(site)
                 else:
                     url = f"https://www.{site}.com/"
+
             else:
-                url = self.open_other_websites(site)
+                url = self._open_other_websites(site)
 
-            self.gui.write("Opening site...")
-            time.sleep(1)
-            wb.open(url)
+            if url:
+                self.gui.write(f"Opening: {url}", tag="system")
+                time.sleep(0.5)
+                wb.open(url)
+                self.assistant.speak("Site has been opened.")
+            else:
+                self.assistant.speak("Could not build a URL. Please try again.")
 
-            self.assistant.speak("Site has been opened.")
-            self.assistant.speak("Open another site? (yes/no): ")
+            self.assistant.speak("Would you like to open another site? Say yes or no.")
             ans = self.assistant.takevoicecommand().lower()
 
-    def open_search_website(self, site):
-        if site == "google":
-            self.assistant.speak("Enter your Google search: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://www.google.com/search?q={urlsearch.quote(query)}"
-        if site == "youtube":
-            self.assistant.speak("Enter a video to search on Youtube: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://www.youtube.com/results?search_query={urlsearch.quote(query)}"
-        if site == "wikipedia":
-            self.assistant.speak("Enter a topic to search on Wikipedia: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://en.wikipedia.org/w/index.php?search={urlsearch.quote(query)}"
-        if site == "reddit":
-            self.assistant.speak("Enter a subreddit or a topic to search on Reddit: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://www.reddit.com/search?q={urlsearch.quote(query)}"
-        if site == "amazon":
-            self.assistant.speak("Enter a product name to search on Amazon: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://www.amazon.com/s?k={urlsearch.quote(query)}"
-        if site == "imdb":
-            self.assistant.speak("Enter a movie, TV show, or celebrity to search on IMDb: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://www.imdb.com/find?q={urlsearch.quote(query)}"
-        if site in ("twitter", "x"):
-            self.assistant.speak("Enter a hashtag or profile to search on Twitter/X: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://twitter.com/search?q={urlsearch.quote(query)}"
-        if site == "stackoverflow":
-            self.assistant.speak("Enter a programming question or topic to search on Stack Overflow: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://stackoverflow.com/search?q={urlsearch.quote(query)}"
-        if site == "facebook":
-            self.assistant.speak("Enter a profile name or ID: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://www.facebook.com/{urlsearch.quote(query)}"
-        if site == "bbc":
-            self.assistant.speak("Enter news topic to search on BBC: ")
-            query = self.assistant.takevoicecommand()
-            return f"https://www.bbc.co.uk/search?q={urlsearch.quote(query)}"
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
 
-        self.assistant.speak("Enter location to search on Google Maps: ")
+    @staticmethod
+    def _base_url(site: str) -> str:
+        """Return the home URL for a known site."""
+        special = {
+            "wikipedia": "https://en.wikipedia.org/",    # BUG FIX: was www.en.wikipedia.org
+            "bbc": "https://www.bbc.co.uk/",
+            "stackoverflow": "https://stackoverflow.com/",
+            "maps": "https://maps.google.com/",
+            "x": "https://www.x.com/",
+            "twitter": "https://www.twitter.com/",
+        }
+        return special.get(site, f"https://www.{site}.com/")
+
+    def _open_search_website(self, site: str) -> str | None:
+        """Build search URL for a known site."""
+        prompts = {
+            "google": "Enter your Google search query:",
+            "youtube": "Enter the video or topic to search on YouTube:",
+            "wikipedia": "Enter the topic to look up on Wikipedia:",
+            "reddit": "Enter a subreddit name or search topic:",
+            "amazon": "Enter the product to search on Amazon:",
+            "imdb": "Enter a movie, show, or celebrity for IMDb:",
+            "twitter": "Enter a hashtag or username to search on Twitter/X:",
+            "x": "Enter a hashtag or username to search on X:",
+            "stackoverflow": "Enter a programming question for Stack Overflow:",
+            "facebook": "Enter a profile name or page to open on Facebook:",
+            "bbc": "Enter a news topic to search on BBC:",
+            "maps": "Enter a location to find on Google Maps:",
+        }
+        search_urls = {
+            "google": "https://www.google.com/search?q={}",
+            "youtube": "https://www.youtube.com/results?search_query={}",
+            "wikipedia": "https://en.wikipedia.org/w/index.php?search={}",
+            "reddit": "https://www.reddit.com/search?q={}",
+            "amazon": "https://www.amazon.com/s?k={}",
+            "imdb": "https://www.imdb.com/find?q={}",
+            "twitter": "https://twitter.com/search?q={}",
+            "x": "https://x.com/search?q={}",
+            "stackoverflow": "https://stackoverflow.com/search?q={}",
+            "facebook": "https://www.facebook.com/{}",
+            "bbc": "https://www.bbc.co.uk/search?q={}",
+            "maps": "https://www.google.com/maps/search/?api=1&query={}",
+        }
+
+        prompt = prompts.get(site)
+        template = search_urls.get(site)
+
+        if not prompt or not template:
+            self.assistant.speak(f"Search not supported for {site}.")
+            return self._base_url(site)
+
+        self.assistant.speak(prompt)
         query = self.assistant.takevoicecommand()
-        return f"https://www.google.com/maps/search/?api=1&query={urlsearch.quote(query)}"
+        return template.format(urlsearch.quote(query))
 
-    def open_message_website(self, site):
+    def _open_message_website(self, site: str) -> str:
         if site == "gmail":
-            self.assistant.speak("Enter the recipient's email address: ")
+            self.assistant.speak("Enter the recipient's email address:")
             recipient = self.assistant.taketextcommand()
-            self.assistant.speak("Enter the subject (optional): ")
+            self.assistant.speak("Enter the subject (or press Enter to skip):")
             subject = self.assistant.taketextcommand()
-            self.assistant.speak("Enter the message body (optional): ")
+            self.assistant.speak("Enter the message body (or press Enter to skip):")
             body = self.assistant.taketextcommand()
             return (
                 "https://mail.google.com/mail/?view=cm&fs=1"
@@ -122,18 +128,24 @@ class WebSurfing:
                 f"&body={urlsearch.quote(body)}"
             )
 
-        self.assistant.speak("Enter the phone number (with country code): ")
+        # WhatsApp
+        self.assistant.speak("Enter the phone number with country code (e.g. 919876543210):")
         phonenum = self.assistant.taketextcommand()
-        self.assistant.speak("Enter the message: ")
+        self.assistant.speak("Enter your message:")
         message = self.assistant.taketextcommand()
         return f"https://web.whatsapp.com/send?phone={phonenum}&text={urlsearch.quote(message)}"
 
-    def open_other_websites(self, site):
-        self.assistant.speak("Enter page (optional, leave blank for homepage): ")
-        page = self.assistant.taketextcommand()
-        self.assistant.speak("Enter Top-Level Domain (along with the dot '.', example: .com, .org)")
-        tld = self.assistant.taketextcommand()
+    def _open_other_websites(self, site: str) -> str:
+        self.assistant.speak(
+            "Enter the top-level domain including the dot, for example .com or .org:"
+        )
+        tld = self.assistant.taketextcommand().strip()
+        if not tld.startswith("."):
+            tld = "." + tld
+
+        self.assistant.speak("Enter the page path, or press Enter for the homepage:")
+        page = self.assistant.taketextcommand().strip().lower().lstrip("/")
 
         if page:
-            return f"https://www.{site}{tld}/{page.lower()}"
+            return f"https://www.{site}{tld}/{page}"
         return f"https://www.{site}{tld}/"

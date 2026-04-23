@@ -10,49 +10,118 @@ class FileManaging:
         self.gui = gui
 
     def manage_files(self):
-        self.assistant.speak("Select management format:\n1: By file type\n2: By keyword\nEnter your command (1 or 2): ")
-        command = self.assistant.taketextcommand()
+        self.assistant.speak(
+            "Select management format. Say 1 for by file type, or 2 for by keyword."
+        )
+        command = self.assistant.taketextcommand().strip()
         while command not in ("1", "2"):
-            self.assistant.speak("Please enter 1 or 2")
-            self.assistant.speak("Enter your command: ")
-            command = self.assistant.taketextcommand()
+            self.assistant.speak("Invalid choice. Please enter 1 or 2.")
+            command = self.assistant.taketextcommand().strip()
 
         if command == "1":
             self.manage_by_filetype()
         else:
             self.manage_by_keyword()
 
+    def _get_valid_path(self) -> str | None:
+        """Prompt user for a valid directory path."""
+        self.assistant.speak("Enter the full directory path:")
+        path = self.assistant.taketextcommand().strip().strip('"').strip("'")
+        if not os.path.isdir(path):
+            self.assistant.speak(f"The path '{path}' does not exist or is not a directory.")
+            return None
+        return path
+
     def manage_by_filetype(self):
-        self.assistant.speak("Enter the path")
-        path = self.assistant.taketextcommand()
-        files = os.listdir(path)
-        self.gui.write("Managing files...")
+        path = self._get_valid_path()
+        if path is None:
+            return
+
+        self.gui.write("Organising files by type...", tag="system")
+        moved = 0
+        skipped = 0
+
+        try:
+            files = os.listdir(path)
+        except PermissionError:
+            self.assistant.speak("Permission denied. Cannot read that directory.")
+            return
 
         for file in files:
             full_file_path = os.path.join(path, file)
             if not os.path.isfile(full_file_path):
+                continue  # Skip subdirectories
+
+            ext = os.path.splitext(file)[1]
+            # Files with no extension go into a separate folder
+            folder_name = ext[1:].lower() if ext else "no_extension"
+            destination_dir = os.path.join(path, folder_name)
+
+            # Don't move files that are already inside a type folder
+            if os.path.dirname(full_file_path) == destination_dir:
+                skipped += 1
                 continue
 
-            extension = os.path.splitext(file)[1][1:] or "no_extension"
-            destination_dir = os.path.join(path, extension)
-            os.makedirs(destination_dir, exist_ok=True)
-            shutil.move(full_file_path, os.path.join(destination_dir, file))
+            try:
+                os.makedirs(destination_dir, exist_ok=True)
+                dest_path = os.path.join(destination_dir, file)
+                # Avoid overwriting existing files
+                if os.path.exists(dest_path):
+                    base, extension = os.path.splitext(file)
+                    dest_path = os.path.join(destination_dir, f"{base}_dup{extension}")
+                shutil.move(full_file_path, dest_path)
+                moved += 1
+            except (PermissionError, shutil.Error) as e:
+                self.gui.write(f"Could not move '{file}': {e}", tag="system")
+                skipped += 1
 
-        self.assistant.speak("Files have been organized.")
+        self.assistant.speak(
+            f"Done! {moved} file(s) organised, {skipped} skipped."
+        )
 
     def manage_by_keyword(self):
-        self.assistant.speak("Enter the path")
-        path = self.assistant.taketextcommand()
-        self.assistant.speak("Enter the keyword or group of words")
+        path = self._get_valid_path()
+        if path is None:
+            return
+
+        self.assistant.speak("Enter the keyword to search for in file names:")
         keyword = self.assistant.taketextcommand().lower().strip()
 
-        keyword_folder = os.path.join(path, keyword)
-        os.makedirs(keyword_folder, exist_ok=True)
+        if not keyword:
+            self.assistant.speak("No keyword entered. Cancelling.")
+            return
 
-        files = os.listdir(path)
+        keyword_folder = os.path.join(path, keyword)
+        try:
+            os.makedirs(keyword_folder, exist_ok=True)
+        except OSError as e:
+            self.assistant.speak(f"Could not create folder: {e}")
+            return
+
+        try:
+            files = os.listdir(path)
+        except PermissionError:
+            self.assistant.speak("Permission denied. Cannot read that directory.")
+            return
+
+        moved = 0
         for file in files:
             file_path = os.path.join(path, file)
-            if file_path != keyword_folder and os.path.isfile(file_path) and keyword in file.lower():
-                shutil.move(file_path, os.path.join(keyword_folder, file))
+            # Skip the target folder itself and non-files
+            if not os.path.isfile(file_path):
+                continue
+            if keyword in file.lower():
+                try:
+                    dest = os.path.join(keyword_folder, file)
+                    if os.path.exists(dest):
+                        base, ext = os.path.splitext(file)
+                        dest = os.path.join(keyword_folder, f"{base}_dup{ext}")
+                    shutil.move(file_path, dest)
+                    moved += 1
+                except (PermissionError, shutil.Error) as e:
+                    self.gui.write(f"Could not move '{file}': {e}", tag="system")
 
-        self.assistant.speak(f"Files containing '{keyword}' have been organized")
+        if moved:
+            self.assistant.speak(f"Done! {moved} file(s) containing '{keyword}' have been organised.")
+        else:
+            self.assistant.speak(f"No files found containing '{keyword}'.")
