@@ -10,29 +10,31 @@ class SpeechVoiceRecognition:
 
         self.engine = pyttsx3.init()
         self.voices = self.engine.getProperty("voices")
-        # Use second voice (female) if available, otherwise keep default
         if len(self.voices) > 1:
             self.engine.setProperty("voice", self.voices[1].id)
         self.engine.setProperty("rate", 175)
 
     def speak(self, audio: str):
-        """Output text via TTS and display in GUI."""
         self.engine.say(audio)
         self.gui.write("JARVIS: " + str(audio), tag="jarvis")
         self.engine.runAndWait()
 
     def takevoicecommand(self) -> str:
         """
-        Try to capture a voice command.
-        Falls back to text input on any failure (timeout, no mic, etc.)
-        Uses a single retry — avoids infinite recursion on repeated mic errors.
+        Capture a voice command.
+        Falls back to typed input on any failure.
+        IMPORTANT: adjust_for_ambient_noise() is intentionally removed —
+        it blocks the thread for its full duration before listening starts,
+        causing the 'an error occurred' symptom on slow systems/mics.
+        A fixed energy_threshold is used instead.
         """
         r = srcog.Recognizer()
+        r.pause_threshold = 1
+        r.energy_threshold = 300  # sensible default; tweak if mic is very quiet/loud
+
         try:
             with srcog.Microphone() as source:
                 self.gui.write("Listening...", tag="system")
-                r.adjust_for_ambient_noise(source, duration=0.5)
-                r.pause_threshold = 1
                 audio = r.listen(source, timeout=5, phrase_time_limit=8)
 
             self.gui.write("Processing...", tag="system")
@@ -42,26 +44,25 @@ class SpeechVoiceRecognition:
             return query.lower().strip()
 
         except srcog.WaitTimeoutError:
-            self.speak("No speech detected. Please type your command.")
+            self.gui.write("No speech detected — type your command below.", tag="system")
         except srcog.UnknownValueError:
-            self.speak("Couldn't understand. Please type your command.")
-        except srcog.RequestError:
-            self.speak("Speech service unavailable. Please type your command.")
+            self.gui.write("Couldn't understand — type your command below.", tag="system")
+        except srcog.RequestError as e:
+            self.gui.write(f"Speech service error ({e}) — type below.", tag="system")
         except OSError:
-            # No microphone found
-            self.speak("No microphone found. Please type your command.")
-        except Exception:
-            self.speak("An error occurred. Please type your command.")
+            self.gui.write("No microphone detected — type your command below.", tag="system")
+        except Exception as e:
+            self.gui.write(f"Voice error: {e} — type below.", tag="system")
 
         return self.taketextcommand()
 
     def taketextcommand(self) -> str:
-        """Wait for text input from the GUI entry box (blocking via tk.StringVar)."""
+        """Block until the user submits text via the GUI entry box."""
         user_input_var = tk.StringVar()
 
         def process_input(_event=None):
             text = self.gui.entry.get().strip()
-            if text:  # Only process non-empty input
+            if text:
                 user_input_var.set(text)
                 self.gui.write("User: " + text, tag="user")
                 self.gui.write("")
