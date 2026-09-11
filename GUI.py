@@ -501,14 +501,22 @@ class GUI:
         c = self._mod_canvas
         c.delete("all")
         modules = [
-            ("WEB SURFING",    True),
-            ("FILE MANAGER",   True),
-            ("FILE READER",    True),
-            ("GOOGLE CAL",     True),
-            ("WORLD CLOCK",    True),
-            ("VOICE ENGINE",   True),
-            ("NEURAL LINK",    random.random() > 0.15),
-            ("THREAT SCAN",    True),
+            ("LLM BRAIN",      True),
+            ("NEURAL TTS",     True),
+            ("WAKE WORD",      True),
+            ("FACE RECOG",     True),
+            ("EMOTION SCAN",   True),
+            ("OBJECT DETECT",  True),
+            ("SMART HOME",     True),
+            ("MUSIC/SPOTIFY",  True),
+            ("SMART CALENDAR", True),
+            ("EMAIL MANAGER",  True),
+            ("PHYSICS SOLVER", True),
+            ("VOICE NOTES",    True),
+            ("NEWS BRIEFING",  True),
+            ("LONG-TERM MEM",  True),
+            ("F1 DASHBOARD",   True),
+            ("WEB / FILES",    True),
         ]
         y = 10
         for name, active in modules:

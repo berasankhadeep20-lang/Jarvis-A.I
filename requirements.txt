@@ -1,25 +1,90 @@
-# JARVIS AI Assistant — Python Dependencies
-# Install with: pip install -r requirements.txt
-# Note: PyAudio may need a system package first:
-#   Windows  → pip install pipwin && pipwin install pyaudio
-#   Ubuntu   → sudo apt install portaudio19-dev && pip install pyaudio
-#   macOS    → brew install portaudio && pip install pyaudio
+# ═══════════════════════════════════════════════════════════════════
+# J.A.R.V.I.S — Full Dependency List
+# Install: pip install -r requirements.txt
+#
+# PLATFORM NOTES
+# PyAudio (Windows):  pip install pipwin && pipwin install pyaudio
+# PyAudio (Ubuntu):   sudo apt install portaudio19-dev && pip install pyaudio
+# PyAudio (macOS):    brew install portaudio && pip install pyaudio
+# face_recognition:   requires cmake + dlib (see README for platform steps)
+# openai-whisper:     requires ffmpeg installed on system
+# ═══════════════════════════════════════════════════════════════════
 
-# --- Core voice I/O ---
+# ── Core voice I/O ──────────────────────────────────────────────────
 pyttsx3>=2.90
 SpeechRecognition>=3.10.0
 PyAudio>=0.2.13
 
-# --- File format readers ---
+# ── Neural TTS (optional — choose one) ──────────────────────────────
+elevenlabs>=1.0.0          # ElevenLabs — needs ELEVENLABS_KEY in config.py
+# TTS>=0.22.0              # Coqui TTS — uncomment for local neural voice
+
+# ── Wake word detection (optional — choose one) ──────────────────────
+openwakeword>=0.6.0        # Open source, no key needed
+# pvporcupine>=3.0.0       # Picovoice — higher accuracy, needs free key
+
+# ── LLM backends (install whichever you use) ─────────────────────────
+google-generativeai>=0.5.0  # Gemini — recommended free option
+# openai>=1.0.0             # OpenAI GPT-4o
+# ollama>=0.1.0             # Local Ollama (no key, fully offline)
+
+# ── Long-term memory ─────────────────────────────────────────────────
+chromadb>=0.4.0
+sentence-transformers>=2.6.0
+
+# ── Face recognition ─────────────────────────────────────────────────
+opencv-python>=4.9.0
+face_recognition>=1.3.0     # needs cmake: pip install cmake first
+numpy>=1.26.0
+
+# ── Emotion detection ────────────────────────────────────────────────
+deepface>=0.0.89
+# tensorflow>=2.15.0        # auto-installed by deepface if needed
+
+# ── Object detection ─────────────────────────────────────────────────
+ultralytics>=8.0.0          # YOLOv8 — auto-downloads weights on first use
+
+# ── Voice notes / transcription ──────────────────────────────────────
+openai-whisper>=20231117    # local Whisper — also needs: pip install ffmpeg-python
+sounddevice>=0.4.6
+soundfile>=0.12.1
+
+# ── File format readers ───────────────────────────────────────────────
 PyPDF2>=3.0.0
 python-pptx>=0.6.21
 openpyxl>=3.1.2
 python-docx>=1.1.0
 
-# --- Timezone support ---
+# ── Physics solver ────────────────────────────────────────────────────
+sympy>=1.12.0
+matplotlib>=3.8.0
+Pillow>=10.2.0
+
+# ── Timezone support ─────────────────────────────────────────────────
 pytz>=2024.1
 
-# --- Google Calendar API ---
+# ── Google Calendar + Gmail ───────────────────────────────────────────
 google-api-python-client>=2.100.0
 google-auth-httplib2>=0.2.0
 google-auth-oauthlib>=1.1.0
+
+# ── Smart Calendar NLP ───────────────────────────────────────────────
+dateparser>=1.2.0
+
+# ── Spotify music control ─────────────────────────────────────────────
+spotipy>=2.23.0
+
+# ── News briefing ────────────────────────────────────────────────────
+feedparser>=6.0.10
+requests>=2.31.0
+
+# ── F1 telemetry dashboard ────────────────────────────────────────────
+fastf1>=3.3.0
+pandas>=2.2.0
+
+# ── System monitoring ────────────────────────────────────────────────
+psutil>=5.9.8
+
+# ── Utilities ────────────────────────────────────────────────────────
+pygame>=2.5.0               # audio playback for ElevenLabs / Coqui
+pydub>=0.25.1

@@ -1,36 +1,35 @@
-import tkinter as tk
+"""
+SpeechVoiceRecog — Voice input + NeuralTTS output wrapper.
+The speak() method now delegates to NeuralTTS so the backend
+(pyttsx3 / ElevenLabs / Coqui) is swappable from config.py.
+"""
 
-import pyttsx3
+import tkinter as tk
 import speech_recognition as srcog
+from NeuralTTS import NeuralTTS
 
 
 class SpeechVoiceRecognition:
     def __init__(self, gui):
-        self.gui = gui
+        self.gui  = gui
+        self._tts = NeuralTTS(gui)
 
-        self.engine = pyttsx3.init()
-        self.voices = self.engine.getProperty("voices")
-        if len(self.voices) > 1:
-            self.engine.setProperty("voice", self.voices[1].id)
-        self.engine.setProperty("rate", 175)
+    # ── TTS ───────────────────────────────────────────────────────────────
 
     def speak(self, audio: str):
-        self.engine.say(audio)
         self.gui.write("JARVIS: " + str(audio), tag="jarvis")
-        self.engine.runAndWait()
+        self._tts.speak(audio)
+
+    # ── Voice input ───────────────────────────────────────────────────────
 
     def takevoicecommand(self) -> str:
         """
-        Capture a voice command.
-        Falls back to typed input on any failure.
-        IMPORTANT: adjust_for_ambient_noise() is intentionally removed —
-        it blocks the thread for its full duration before listening starts,
-        causing the 'an error occurred' symptom on slow systems/mics.
-        A fixed energy_threshold is used instead.
+        Attempt mic capture; fall back to typed input on any failure.
+        No adjust_for_ambient_noise() — it blocks the thread.
         """
         r = srcog.Recognizer()
-        r.pause_threshold = 1
-        r.energy_threshold = 300  # sensible default; tweak if mic is very quiet/loud
+        r.pause_threshold  = 1
+        r.energy_threshold = 300
 
         try:
             with srcog.Microphone() as source:
@@ -44,13 +43,13 @@ class SpeechVoiceRecognition:
             return query.lower().strip()
 
         except srcog.WaitTimeoutError:
-            self.gui.write("No speech detected — type your command below.", tag="system")
+            self.gui.write("No speech detected — type below.", tag="system")
         except srcog.UnknownValueError:
-            self.gui.write("Couldn't understand — type your command below.", tag="system")
+            self.gui.write("Couldn't understand — type below.", tag="system")
         except srcog.RequestError as e:
             self.gui.write(f"Speech service error ({e}) — type below.", tag="system")
         except OSError:
-            self.gui.write("No microphone detected — type your command below.", tag="system")
+            self.gui.write("No microphone detected — type below.", tag="system")
         except Exception as e:
             self.gui.write(f"Voice error: {e} — type below.", tag="system")
 
